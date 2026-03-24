@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Strength & Cyber Safety Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020b0f;
+    --surface: #071318;
+    --border: #0e3040;
+    --accent: #00f5d4;
+    --accent2: #00b4d8;
+    --danger: #ff3860;
+    --warn: #ffb700;
+    --safe: #00f5a0;
+    --text: #c8e6f0;
+    --muted: #3a6070;
+    --glow: 0 0 14px #00f5d480;
+    --glow-danger: 0 0 14px #ff386080;
+    --glow-warn: 0 0 14px #ffb70080;
+    --glow-safe: 0 0 14px #00f5a080;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,212,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,212,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+    animation: gridPan 20s linear infinite;
+  }
+
+  @keyframes gridPan {
+    0% { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  /* Radial vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, #020b0f 90%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header .tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    opacity: 0.7;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    color: var(--accent);
+    text-shadow: var(--glow);
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+  }
+
+  .header h1 span {
+    color: var(--text);
+    text-shadow: none;
+  }
+
+  .header .sub {
+    margin-top: 0.6rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin: 1rem 0 2rem;
+    opacity: 0.4;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    opacity: 0.6;
+  }
+
+  /* Corner decorations */
+  .corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--accent);
+    border-style: solid;
+    opacity: 0.5;
+  }
+  .corner.tl { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+  .corner.tr { top: 6px; right: 6px; border-width: 1px 1px 0 0; }
+  .corner.bl { bottom: 6px; left: 6px; border-width: 0 0 1px 1px; }
+  .corner.br { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+
+  /* Input group */
+  .input-group {
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .pw-input {
+    width: 100%;
+    background: #030e14;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    padding: 0.85rem 3rem 0.85rem 1rem;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    letter-spacing: 0.08em;
+  }
+
+  .pw-input::placeholder { color: var(--muted); opacity: 0.5; }
+
+  .pw-input:focus {
+    border-color: var(--accent);
+    box-shadow: var(--glow), inset 0 0 20px rgba(0,245,212,0.03);
+  }
+
+  .toggle-btn {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1;
+    transition: color 0.2s;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    opacity: 0.5;
+  }
+  .toggle-btn:hover { opacity: 1; }
+
+  /* Strength meter */
+  .meter-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .meter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+
+  .meter-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .meter-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent);
+    transition: color 0.4s;
+  }
+
+  .meter-bar-bg {
+    height: 6px;
+    background: #0a1e28;
+    border-radius: 1px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 1px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.4s;
+    background: var(--danger);
+    position: relative;
+  }
+
+  .meter-bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 60%, rgba(255,255,255,0.15));
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+
+  .strength-badge {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid;
+    border-radius: 1px;
+    text-transform: uppercase;
+    transition: all 0.4s;
+    opacity: 0;
+  }
+
+  .strength-badge.visible { opacity: 1; }
+  .strength-badge.weak   { color: var(--danger); border-color: var(--danger); box-shadow: var(--glow-danger); }
+  .strength-badge.medium { color: var(--warn);   border-color: var(--warn);   box-shadow: var(--glow-warn); }
+  .strength-badge.strong { color: var(--safe);   border-color: var(--safe);   box-shadow: var(--glow-safe); }
+
+  /* Checks grid */
+  .checks-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .checks-title {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .checks-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    transition: color 0.3s;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  .check-item.pass {
+    color: var(--safe);
+    border-color: rgba(0,245,160,0.15);
+    background: rgba(0,245,160,0.04);
+  }
+
+  .check-item.fail {
+    color: var(--muted);
+  }
+
+  .check-icon {
+    font-size: 0.7rem;
+    width: 14px;
+    flex-shrink: 0;
+    transition: transform 0.3s;
+  }
+
+  .check-item.pass .check-icon { transform: scale(1.2); }
+
+  /* Feedback section */
+  .feedback-section {
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+  }
+
+  .feedback-title {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .feedback-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .feedback-item {
+    font-size: 0.72rem;
+    color: var(--text);
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--accent2);
+    background: rgba(0,180,216,0.04);
+    border-radius: 0 2px 2px 0;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.4s, transform 0.4s;
+    transition-delay: var(--delay, 0s);
+  }
+
+  .feedback-item.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .feedback-item.positive {
+    border-left-color: var(--safe);
+    background: rgba(0,245,160,0.04);
+    color: var(--safe);
+  }
+
+  .empty-state {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 1rem 0;
+    opacity: 0.5;
+    letter-spacing: 0.1em;
+  }
+
+  /* Entropy display */
+  .stats-row {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-box {
+    flex: 1;
+    background: #030e14;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.6rem 0.75rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    transition: color 0.4s;
+  }
+
+  .stat-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 0.2rem;
+    display: block;
+  }
+
+  /* Scan line effect */
+  .scanline {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: rgba(0,245,212,0.04);
+    animation: scan 6s linear infinite;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @keyframes scan {
+    0% { top: -2px; }
+    100% { top: 100vh; }
+  }
+
+  /* Cursor blink */
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .checks-grid { grid-template-columns: 1fr; }
+    .stats-row { gap: 0.5rem; }
+    .card { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="tag">// CYBER SAFETY TOOL v1.0</div>
+    <h1>PASSWORD <span>STRENGTH</span><br>ANALYSER</h1>
+    <div class="sub">[ REAL-TIME SECURITY ASSESSMENT ]</div>
+  </div>
+
+  <div class="card">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <!-- Input -->
+    <div class="input-group">
+      <label class="input-label" for="pwInput">// Enter Password</label>
+      <div class="input-wrap">
+        <input
+          type="password"
+          id="pwInput"
+          class="pw-input"
+          placeholder="type your password..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="toggle-btn" id="toggleBtn" title="Show/Hide">SHOW</button>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <span class="stat-value" id="statLen">0</span>
+        <span class="stat-label">Length</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="statEntropy">0</span>
+        <span class="stat-label">Entropy (bits)</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="statPool">0</span>
+        <span class="stat-label">Char Pool</span>
+      </div>
+    </div>
+
+    <!-- Strength meter -->
+    <div class="meter-section">
+      <div class="meter-header">
+        <span class="meter-label">// Strength Level</span>
+        <span class="meter-score" id="meterScore">—</span>
+      </div>
+      <div class="meter-bar-bg">
+        <div class="meter-bar-fill" id="meterFill"></div>
+      </div>
+      <div style="margin-top: 0.6rem;">
+        <span class="strength-badge" id="strengthBadge">—</span>
+      </div>
+    </div>
+
+    <!-- Checks -->
+    <div class="checks-section">
+      <div class="checks-title">// Security Checks</div>
+      <div class="checks-grid" id="checksGrid">
+        <div class="check-item" id="chk-length">
+          <span class="check-icon">◈</span>
+          <span>Min. 8 characters</span>
+        </div>
+        <div class="check-item" id="chk-length12">
+          <span class="check-icon">◈</span>
+          <span>12+ characters (ideal)</span>
+        </div>
+        <div class="check-item" id="chk-upper">
+          <span class="check-icon">◈</span>
+          <span>Uppercase letters</span>
+        </div>
+        <div class="check-item" id="chk-lower">
+          <span class="check-icon">◈</span>
+          <span>Lowercase letters</span>
+        </div>
+        <div class="check-item" id="chk-number">
+          <span class="check-icon">◈</span>
+          <span>Numbers (0–9)</span>
+        </div>
+        <div class="check-item" id="chk-special">
+          <span class="check-icon">◈</span>
+          <span>Special characters</span>
+        </div>
+        <div class="check-item" id="chk-no-repeat">
+          <span class="check-icon">◈</span>
+          <span>No repeated chars</span>
+        </div>
+        <div class="check-item" id="chk-no-common">
+          <span class="check-icon">◈</span>
+          <span>Not a common pattern</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div class="feedback-section">
+      <div class="feedback-title">// Analysis & Recommendations</div>
+      <ul class="feedback-list" id="feedbackList">
+        <li class="empty-state" id="emptyState">[ awaiting input... ]<span class="cursor"></span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('pwInput');
+  const toggleBtn = document.getElementById('toggleBtn');
+  const meterFill = document.getElementById('meterFill');
+  const meterScore = document.getElementById('meterScore');
+  const strengthBadge = document.getElementById('strengthBadge');
+  const feedbackList = document.getElementById('feedbackList');
+  const emptyState = document.getElementById('emptyState');
+  const statLen = document.getElementById('statLen');
+  const statEntropy = document.getElementById('statEntropy');
+  const statPool = document.getElementById('statPool');
+
+  // Common password patterns to flag
+  const commonPatterns = [
+    /^(password|passw0rd|p@ssword|p@ssw0rd)$/i,
+    /^(123456|1234567|12345678|123456789|1234567890)$/,
+    /^(qwerty|qwertyuiop|asdfgh|zxcvbn)$/i,
+    /^(abc123|letmein|welcome|iloveyou|admin|login)$/i,
+    /(.)\1{3,}/,                     // 4+ same chars in a row
+    /^(0000|1111|2222|aaaa|bbbb)/i,
+    /^[a-z]+$/i,                     // only letters
+    /^[0-9]+$/,                      // only numbers
+  ];
+
+  function isCommonPattern(pw) {
+    return commonPatterns.some(r => r.test(pw));
+  }
+
+  function calcPool(pw) {
+    let pool = 0;
+    if (/[a-z]/.test(pw)) pool += 26;
+    if (/[A-Z]/.test(pw)) pool += 26;
+    if (/[0-9]/.test(pw)) pool += 10;
+    if (/[^a-zA-Z0-9]/.test(pw)) pool += 32;
+    return pool;
+  }
+
+  function calcEntropy(pw) {
+    const pool = calcPool(pw);
+    if (!pool || !pw.length) return 0;
+    return Math.round(pw.length * Math.log2(pool));
+  }
+
+  function hasRepeats(pw) {
+    // more than 2 consecutive same chars
+    return /(.)\1\1/.test(pw);
+  }
+
+  function analyse(pw) {
+    const len = pw.length;
+    const hasUpper   = /[A-Z]/.test(pw);
+    const hasLower   = /[a-z]/.test(pw);
+    const hasNumber  = /[0-9]/.test(pw);
+    const hasSpecial = /[^a-zA-Z0-9]/.test(pw);
+    const hasLen8    = len >= 8;
+    const hasLen12   = len >= 12;
+    const noRepeats  = !hasRepeats(pw);
+    const noCommon   = !isCommonPattern(pw);
+    const pool       = calcPool(pw);
+    const entropy    = calcEntropy(pw);
+
+    // Score: 0–100
+    let score = 0;
+    if (hasLen8)    score += 15;
+    if (hasLen12)   score += 15;
+    if (len >= 16)  score += 10;
+    if (hasUpper)   score += 15;
+    if (hasLower)   score += 10;
+    if (hasNumber)  score += 15;
+    if (hasSpecial) score += 15;
+    if (noRepeats)  score += 5;
+    if (noCommon)   score += 0; // Penalty applied below
+
+    // Penalty for common patterns
+    if (!noCommon) score = Math.max(0, score - 30);
+
+    // Cap
+    score = Math.min(100, score);
+
+    let level = 'weak';
+    if (score >= 70) level = 'strong';
+    else if (score >= 40) level = 'medium';
+
+    // Feedback
+    const tips = [];
+    const good = [];
+
+    if (!hasLen8)    tips.push('Your password is too short — aim for at least 8 characters.');
+    if (hasLen8 && !hasLen12) tips.push('Consider using 12+ characters for better protection.');
+    if (hasLen12)    good.push('Good length — longer passwords are much harder to crack.');
+    if (!hasUpper)   tips.push('Add uppercase letters (A–Z) to increase complexity.');
+    if (!hasLower)   tips.push('Include lowercase letters (a–z) for better character variety.');
+    if (!hasNumber)  tips.push('Include numbers (0–9) to expand the possible combinations.');
+    if (!hasSpecial) tips.push('Add special characters (e.g. !, @, #, $) for maximum strength.');
+    if (!noRepeats)  tips.push('Avoid repeating characters in a row (e.g. "aaa") — this weakens your password.');
+    if (!noCommon)   tips.push('This matches a common or predictable pattern — attackers check these first!');
+    if (hasUpper && hasLower && hasNumber && hasSpecial)
+      good.push('Excellent — you\'re using all character types!');
+    if (entropy >= 60)
+      good.push(`High entropy (${entropy} bits) — this password is cryptographically robust.`);
+    if (noCommon && len >= 8)
+      good.push('No common patterns detected — good choice.');
+
+    return { score, level, tips, good, hasLen8, hasLen12, hasUpper, hasLower, hasNumber, hasSpecial, noRepeats, noCommon, pool, entropy, len };
+  }
+
+  function setCheck(id, pass) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('pass', pass);
+    el.classList.toggle('fail', !pass);
+    el.querySelector('.check-icon').textContent = pass ? '◆' : '◈';
+  }
+
+  const colourMap = { weak: '#ff3860', medium: '#ffb700', strong: '#00f5a0' };
+  const glowMap   = { weak: '0 0 14px #ff386080', medium: '0 0 14px #ffb70080', strong: '0 0 14px #00f5a080' };
+  const labelMap  = { weak: 'WEAK', medium: 'MODERATE', strong: 'STRONG' };
+
+  function render(pw) {
+    if (!pw) {
+      // Reset
+      meterFill.style.width = '0%';
+      meterFill.style.background = 'var(--danger)';
+      meterScore.textContent = '—';
+      strengthBadge.className = 'strength-badge';
+      strengthBadge.textContent = '—';
+      statLen.textContent = '0';
+      statEntropy.textContent = '0';
+      statPool.textContent = '0';
+      feedbackList.innerHTML = '<li class="empty-state" id="emptyState">[ awaiting input... ]<span class="cursor"></span></li>';
+      ['chk-length','chk-length12','chk-upper','chk-lower','chk-number','chk-special','chk-no-repeat','chk-no-common'].forEach(id => setCheck(id, false));
+      return;
+    }
+
+    const r = analyse(pw);
+    const col = colourMap[r.level];
+
+    // Stats
+    statLen.textContent = r.len;
+    statEntropy.textContent = r.entropy;
+    statPool.textContent = r.pool;
+
+    // Meter
+    meterFill.style.width = r.score + '%';
+    meterFill.style.background = col;
+    meterFill.style.boxShadow = glowMap[r.level];
+    meterScore.textContent = r.score + ' / 100';
+    meterScore.style.color = col;
+
+    // Badge
+    strengthBadge.className = `strength-badge visible ${r.level}`;
+    strengthBadge.textContent = `[ ${labelMap[r.level]} ]`;
+
+    // Checks
+    setCheck('chk-length',    r.hasLen8);
+    setCheck('chk-length12',  r.hasLen12);
+    setCheck('chk-upper',     r.hasUpper);
+    setCheck('chk-lower',     r.hasLower);
+    setCheck('chk-number',    r.hasNumber);
+    setCheck('chk-special',   r.hasSpecial);
+    setCheck('chk-no-repeat', r.noRepeats);
+    setCheck('chk-no-common', r.noCommon);
+
+    // Feedback
+    const allFeedback = [
+      ...r.good.map(t => ({ text: t, positive: true })),
+      ...r.tips.map(t => ({ text: t, positive: false })),
+    ];
+
+    if (!allFeedback.length) {
+      feedbackList.innerHTML = '<li class="feedback-item positive visible" style="--delay:0s">✔ Your password passes all checks.</li>';
+      return;
+    }
+
+    feedbackList.innerHTML = allFeedback.map((f, i) => `
+      <li class="feedback-item ${f.positive ? 'positive' : ''}" style="--delay:${i * 0.07}s">
+        ${f.positive ? '✔' : '▸'} ${f.text}
+      </li>
+    `).join('');
+
+    // Trigger animation
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.feedback-item').forEach(el => {
+        requestAnimationFrame(() => el.classList.add('visible'));
+      });
+    });
+  }
+
+  input.addEventListener('input', () => render(input.value));
+
+  toggleBtn.addEventListener('click', () => {
+    if (input.type === 'password') {
+      input.type = 'text';
+      toggleBtn.textContent = 'HIDE';
+    } else {
+      input.type = 'password';
+      toggleBtn.textContent = 'SHOW';
+    }
+  });
+</script>
+</body>
+</html>
